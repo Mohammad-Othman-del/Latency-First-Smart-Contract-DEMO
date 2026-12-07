@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fill the Block</title>
+<style>
+:root{--bg:#121a2c;--ink:#eceef3;--muted:#a3abc0;--soft:#1b2438;--line:#334061;--navy:#f2f4fa;--you:#D1603D;--tx:#888780;--commit:#7F77DD;--proof:#2F7F6F;--bad:#B23A48}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:32px;line-height:1.1;margin:0 0 6px;color:var(--navy)}
+h2{font-size:22px;margin:0 0 10px;color:var(--navy)}
+p{margin:0 0 12px}
+.sub{color:var(--muted)}
+.panel{background:var(--soft);border-radius:14px;padding:18px;margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+button{font:inherit;font-size:16px;min-height:48px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.go{background:var(--you);border-color:var(--you);color:#fff}
+button{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease}
+button:not(:disabled):hover{transform:scale(1.05);border-color:#8ea0d8;box-shadow:0 0 0 1px rgba(142,160,216,.35),0 6px 22px rgba(142,160,216,.28)}
+button.go:not(:disabled):hover{background:#E0704B;border-color:#E0704B;box-shadow:0 0 0 1px rgba(224,122,82,.45),0 6px 26px rgba(224,122,82,.5)}
+button:not(:disabled):active{transform:scale(.97);box-shadow:none}
+@media (prefers-reduced-motion:reduce){button,button:not(:disabled):hover,button:not(:disabled):active{transform:none}}
+button.qmark{width:48px;min-width:48px;padding:0;border-radius:50%;font-weight:700;font-size:18px}
+.chip.bot{opacity:.75;border-style:dashed}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--commit);outline-offset:2px}
+input[type=text]{font:inherit;font-size:18px;min-height:48px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;max-width:320px}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--you);height:32px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:15px;padding:6px 12px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.chip.ok{background:var(--proof);border-color:var(--proof);color:#fff}
+.chip.me{background:var(--you);border-color:var(--you);color:#fff}
+.lobby{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px;align-items:start}
+#qr{background:#fff;padding:14px;border-radius:14px;display:inline-block}
+.code{font-size:40px;font-weight:800;letter-spacing:.08em;color:var(--you)}
+.big{font-size:56px;font-weight:800;line-height:1;color:var(--you)}
+.blk{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.bn{width:104px;font-size:14px;color:var(--muted);flex:none}
+.bar{display:flex;gap:3px;height:42px;flex:1}
+.cell{border-radius:7px;color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;padding:0 4px;animation:pop .35s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cell{animation:none}}
+.empty{border:1px dashed var(--line);border-radius:7px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.stat{background:var(--soft);border-radius:12px;padding:12px 16px}
+.stat .k{font-size:14px;color:var(--muted);margin:0}.stat .v{font-size:28px;font-weight:700;margin:0}
+table{width:100%;border-collapse:collapse;font-size:16px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.err{color:var(--bad);font-size:14px;margin-top:8px}
+.hidden{display:none!important}
+/* Animated network background */
+#net{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+main{position:relative;z-index:1}
+.panel,.stat{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+html{background:radial-gradient(1100px 700px at 15% -10%,#1f2d52 0%,transparent 60%),radial-gradient(900px 650px at 105% 105%,#3a2240 0%,transparent 60%),#0b1020;background-attachment:fixed;min-height:100%}
+body{background:transparent}
+.panel{background:rgba(24,32,52,.78);border:1px solid rgba(140,160,220,.16);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.stat{background:rgba(24,32,52,.78);border:1px solid rgba(140,160,220,.16)}
+h1{text-shadow:0 2px 24px rgba(224,122,82,.25)}
+/* Centre everything, on every screen size */
+main{text-align:center}
+.row,.chips{justify-content:center}
+.lobby{justify-items:center}
+.lobby>*{width:100%}
+input[type=text]{text-align:center;margin:0 auto}
+table{margin:0 auto}
+td,th,td.n,th.n{text-align:center}
+.blk{justify-content:center}
+.row input[type=text]{margin:0;flex:0 1 320px}
+@media (max-width:700px){.lobby{grid-template-columns:1fr}h1{font-size:26px}.bn{width:70px}}
+</style>
+</head>
+<body>
+<canvas id="net" aria-hidden="true"></canvas>
+<main>
+  <h1>Fill the Block</h1>
+  <p class="sub" id="tagline">A class game about block space, fees and latency-first transactions.</p>
+  <p class="sub" style="font-size:12px;opacity:.6">Version v9</p>
+
+  <!-- ===== Start: choose host ===== -->
+  <section id="vStart" class="panel">
+    <h2>Host a game</h2>
+    <p>Open this on the projector computer and press Host. Students scan the QR code to join.</p>
+    <div class="row"><button class="go" id="hostBtn">Host a game</button></div>
+    <p class="sub" style="margin-top:14px">Joining as a student? Enter the room code:</p>
+    <div class="row"><input type="text" id="codeIn" placeholder="ABCD" maxlength="8" autocomplete="off"><button id="codeBtn">Join</button></div>
+    <div class="err" id="startErr"></div>
+  </section>
+
+  <!-- ===== Host: lobby ===== -->
+  <section id="vHostLobby" class="hidden">
+    <div class="lobby">
+      <div class="panel" style="text-align:center">
+        <div id="qr"></div>
+        <p class="sub" style="margin:10px 0 0">Room code</p>
+        <div class="code" id="codeOut">····</div>
+        <p class="sub" style="font-size:13px;word-break:break-all" id="urlOut"></p>
+      </div>
+      <div class="panel">
+        <h2><span id="count">0</span> players in the lobby</h2>
+        <div class="chips" id="lobbyList" style="margin-bottom:18px"></div>
+        <div class="row"><button class="go" id="startBtn" disabled>Start game</button><span class="sub" id="lobbyHint">Waiting for players to join…</span></div>
+        <div class="row" style="margin-top:14px">
+          <button id="botBtn">+ Add 10 fake players</button>
+          <button id="botHelp" class="qmark" aria-expanded="false" aria-controls="botInfo" aria-label="What does this button do?">?</button>
+        </div>
+        <p class="sub hidden" id="botInfo" style="margin:10px auto 0;max-width:460px;font-size:14px">
+          Adds 10 computer-controlled players to the lobby. Each round, every fake player gets a random transaction size (gas)
+          and picks a random fee from 1 to 10, a few seconds after the round starts. Sizes and fees are completely random; blocks always hold 20 gas,
+          so the more players there are, the longer the chain gets. Use it to fill the blocks when only a few
+          students are playing, or to test the game alone. You can press it as many times as you like.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Host: round ===== -->
+  <section id="vHostRound" class="hidden">
+    <div class="panel">
+      <h2 id="hrTitle">Round 1 · Regular</h2>
+      <p id="hrInfo"></p>
+      <p class="sub"><span id="hrDone">0</span> of <span id="hrTotal">0</span> bids in</p>
+      <div class="chips" id="hrList" style="margin-bottom:16px"></div>
+      <div class="row"><button class="go" id="mineBtn">Close bids and mine</button></div>
+    </div>
+  </section>
+
+  <!-- ===== Host: result ===== -->
+  <section id="vHostResult" class="hidden">
+    <h2 id="hsTitle"></h2>
+    <div class="row sub" style="gap:16px;margin-bottom:10px;font-size:14px">
+      <span><b style="color:var(--tx)">■</b> Full transaction</span><span><b style="color:var(--commit)">■</b> Commit (1 gas)</span><span><b style="color:var(--proof)">■</b> Proof (quiet block)</span>
+    </div>
+    <div id="chain"></div>
+    <div class="stats" id="hsStats"></div>
+    <div class="row"><button class="go" id="nextBtn">Next</button></div>
+  </section>
+
+  <!-- ===== Host: final ===== -->
+  <section id="vHostFinal" class="hidden">
+    <h2>Final results</h2>
+    <div class="stats" id="hfStats"></div>
+    <div class="panel"><table id="board"></table></div>
+    <div class="row"><button id="againBtn">Play again with the same players</button></div>
+  </section>
+
+  <!-- ===== Player views ===== -->
+  <section id="vJoin" class="panel hidden">
+    <h2>Join room <span id="joinCode"></span></h2>
+    <label for="nameIn">Your name</label>
+    <div class="row" style="margin-top:6px"><input type="text" id="nameIn" maxlength="16" autocomplete="off" placeholder="Name"><button class="go" id="joinBtn">Join</button></div>
+    <div class="err" id="joinErr"></div>
+  </section>
+
+  <section id="vWait" class="panel hidden">
+    <h2 id="waitTitle">You're in</h2>
+    <p class="sub" id="waitText">Waiting for the host to start…</p>
+    <div class="chips" id="pLobby"></div>
+  </section>
+
+  <section id="vBid" class="panel hidden">
+    <h2 id="bTitle">Round 1 · Regular</h2>
+    <p>Your transaction needs <b id="bGas">3</b> gas. Each block holds <b id="bLimit">10</b> gas, and miners take the highest fees first.</p>
+    <p class="sub" id="bMode"></p>
+    <div class="row"><span>Your fee</span><input type="range" id="feeIn" min="1" max="10" step="1" value="3"><span class="big" style="font-size:36px" id="feeOut">3</span></div>
+    <p class="sub" style="margin-top:8px">Score = 10 − fee − 2 for every extra block you wait.</p>
+    <div class="row"><button class="go" id="bidBtn">Send bid</button></div>
+  </section>
+
+  <section id="vRes" class="panel hidden">
+    <h2 id="rTitle"></h2>
+    <div class="big" id="rBlock"></div>
+    <p class="sub" id="rText" style="margin-top:10px"></p>
+    <p id="rScore" style="font-size:20px;font-weight:700"></p>
+    <p class="sub">Waiting for the host…</p>
+  </section>
+
+  <section id="vPFinal" class="panel hidden">
+    <h2>Game over</h2>
+    <div class="big" id="pfRank"></div>
+    <p id="pfText" style="margin-top:10px"></p>
+  </section>
+</main>
+
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const VIEWS = ["vStart","vHostLobby","vHostRound","vHostResult","vHostFinal","vJoin","vWait","vBid","vRes","vPFinal"];
+const show = v => VIEWS.forEach(x => $(x).classList.toggle("hidden", x !== v));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const VERSION = "v9";
+const ROOT = "fill-the-block-v2/";
+// Public MQTT relays over secure WebSockets, tried in order. The host uses the first one that works
+// and puts its number in the join link, so players connect to the same one.
+const BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
+// Fixed block size and transaction sizes: they never depend on how many players there are.
+const BLOCK_GAS = 20, MIN_GAS = 1, MAX_GAS = 12;
+const ROUNDS = [{mode:"reg", title:"Round 1 · Regular"}, {mode:"lat", title:"Round 2 · Latency-first"}];
+const score = (fee, wait) => 10 - fee - 2 * (wait - 1);
+const color = x => x.kind === "proof" ? "var(--proof)" : x.kind === "commit" ? "var(--commit)" : "var(--tx)";
+const rid = () => Math.random().toString(36).slice(2, 10);
+
+// Connect to relay i (then the next ones, if tryNext). Calls done(client, i) or fail().
+function connectBroker(i, opts, done, fail, tryNext = true) {
+  if (i >= BROKERS.length || typeof mqtt === "undefined") return fail();
+  let settled = false;
+  const c = mqtt.connect(BROKERS[i], Object.assign({ clientId: "ftb_" + rid(), clean: true, connectTimeout: 8000, reconnectPeriod: 2000, keepalive: 30 }, opts));
+  const giveUp = () => { if (settled) return; settled = true; c.end(true); tryNext ? connectBroker(i + 1, opts, done, fail, true) : fail(); };
+  const timer = setTimeout(giveUp, 9000);
+  c.on("connect", () => { if (settled) return; settled = true; clearTimeout(timer); done(c, i); });
+  c.on("error", () => { clearTimeout(timer); giveUp(); });
+}
+const pub = (c, topic, obj) => c.publish(topic, JSON.stringify(obj), { qos: 1 });
+const parse = buf => { try { return JSON.parse(buf.toString()); } catch (e) { return null; } };
+
+// ---------------- Block building (shared rules) ----------------
+// Miners take the highest fee first; whatever doesn't fit waits for the next block.
+function buildChain(items, limit) {
+  let left = items.map(x => ({...x})), blocks = [];
+  while (left.length) {
+    const order = [...left].sort((a, b) => b.fee - a.fee || a.order - b.order);
+    let used = 0; const got = [];
+    for (const x of order) if (used + x.cost <= limit) { got.push(x); used += x.cost; }
+    if (!got.length) break;
+    blocks.push(got);
+    const ids = new Set(got.map(x => x.id));
+    left = left.filter(x => !ids.has(x.id));
+  }
+  return blocks;
+}
+
+// =================================================================
+// HOST
+// =================================================================
+const H = { client:null, code:"", broker:0, players:new Map(), order:0, started:false, round:-1, limit:10, results:[], bots:0, botTimers:[] };
+const T = () => ROOT + H.code + "/";
+
+function hostStart() {
+  const code = Array.from({length:4}, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
+  $("startErr").textContent = "Connecting…";
+  $("hostBtn").disabled = true;
+  connectBroker(0, {}, (client, i) => {
+    H.client = client; H.code = code; H.broker = i;
+    client.subscribe(T() + "up", { qos: 1 });
+    client.on("message", (topic, buf) => { const d = parse(buf); if (d) hostData(d); });
+    const url = location.origin + location.pathname + "?join=" + code + (i ? "&b=" + i : "");
+    $("codeOut").textContent = code;
+    $("lobbyHint").dataset.server = BROKERS[i].split("/")[2];
+    $("urlOut").textContent = url;
+    $("qr").innerHTML = "";
+    new QRCode($("qr"), { text:url, width:260, height:260 });
+    show("vHostLobby"); renderLobby();
+  }, () => {
+    $("hostBtn").disabled = false;
+    $("startErr").textContent = "Couldn't reach any game server. Check the internet connection, or try another network.";
+  });
+}
+
+function sendTo(p, msg) { if (p.bot) return; if (H.client && !p.gone) pub(H.client, T() + "down/" + p.id, msg); }
+function broadcast(msg) { if (H.client) pub(H.client, T() + "down/all", msg); }
+
+function hostData(d) {
+  const id = String(d.id || "");
+  if (!id) return;
+  if (d.t === "leave") {
+    const p = H.players.get(id);
+    if (!p) return;
+    if (!H.started) H.players.delete(id); else p.gone = true;
+    renderLobby(); renderRound();
+    return;
+  }
+  if (d.t === "join") {
+    const name = String(d.name || "").trim().slice(0, 16);
+    const reply = msg => pub(H.client, T() + "down/" + id, msg);
+    const existing = H.players.get(id);
+    if (existing) { existing.gone = false; reply({t:"joined", name:existing.name}); renderLobby(); return; }
+    if (!name) return reply({t:"error", msg:"Enter a name."});
+    if (H.started) return reply({t:"error", msg:"The game has already started. Wait for the next game."});
+    if ([...H.players.values()].some(p => p.name.toLowerCase() === name.toLowerCase()))
+      return reply({t:"error", msg:"That name is taken. Try another."});
+    H.players.set(id, { id, name, order:H.order++, gas:2, fee:null, total:0, waits:[] });
+    reply({t:"joined", name});
+    renderLobby();
+  }
+  if (d.t === "bid" && H.round >= 0) {
+    const p = H.players.get(id);
+    if (!p) return;
+    p.fee = Math.max(1, Math.min(10, Math.round(+d.fee) || 1));
+    renderRound();
+  }
+}
+
+function renderLobby() {
+  const all = [...H.players.values()], names = all.map(p => p.name);
+  $("count").textContent = names.length;
+  $("lobbyList").innerHTML = all.map(p => `<span class="chip${p.bot ? " bot" : ""}">${p.bot ? "🤖 " : ""}${esc(p.name)}</span>`).join("") || `<span class="sub">Nobody yet</span>`;
+  $("startBtn").disabled = names.length < 2;
+  $("lobbyHint").textContent = (names.length < 2 ? "At least 2 players needed." : "Ready when you are.") + "  ·  " + VERSION + " · server " + ($("lobbyHint").dataset.server || "?");
+  broadcast({t:"lobby", names});
+}
+
+function startRound(i) {
+  H.round = i; H.started = true;
+  const r = ROUNDS[i];
+  const active = [...H.players.values()].filter(p => !p.gone);
+  if (i === 0) active.forEach(p => { p.gas = MIN_GAS + Math.floor(Math.random() * (MAX_GAS - MIN_GAS + 1)); });
+  H.limit = BLOCK_GAS;
+  active.forEach(p => { p.fee = null; sendTo(p, {t:"round", title:r.title, mode:r.mode, gas:p.gas, limit:H.limit}); });
+  $("hrTitle").textContent = r.title;
+  $("hrInfo").textContent = r.mode === "reg"
+    ? `Every transaction goes into blocks of ${H.limit} gas. Highest fees first.`
+    : `Same transactions, but now each player first sends a 1-gas commitment. Proofs run later in quiet blocks.`;
+  show("vHostRound"); renderRound();
+  H.botTimers.forEach(clearTimeout); H.botTimers = [];
+  active.filter(p => p.bot).forEach(p => H.botTimers.push(setTimeout(() => {
+    if (H.round !== i || p.fee !== null) return;
+    p.fee = 1 + Math.floor(Math.random() * 10); renderRound();
+  }, 1000 + Math.random() * 5000)));
+}
+
+function addBots() {
+  if (H.started) return;
+  for (let k = 0; k < 10; k++) {
+    const id = "bot-" + (++H.bots);
+    H.players.set(id, { id, name:"Bot " + H.bots, bot:true, order:H.order++, gas:2, fee:null, total:0, waits:[] });
+  }
+  renderLobby();
+}
+
+function renderRound() {
+  if (H.round < 0) return;
+  const active = [...H.players.values()].filter(p => !p.gone);
+  $("hrTotal").textContent = active.length;
+  $("hrDone").textContent = active.filter(p => p.fee !== null).length;
+  $("hrList").innerHTML = active.map(p => `<span class="chip${p.fee !== null ? " ok" : ""}">${p.bot ? "🤖 " : ""}${esc(p.name)}</span>`).join("");
+}
+
+function mine() {
+  const r = ROUNDS[H.round];
+  const active = [...H.players.values()].filter(p => !p.gone);
+  active.forEach(p => { if (p.fee === null) p.fee = 1; });
+  let blocks, wait = {};
+  const base = active.map(p => ({ id:p.id, name:p.name, fee:p.fee, order:p.order, gas:p.gas }));
+  if (r.mode === "reg") {
+    blocks = buildChain(base.map(x => ({...x, kind:"tx", cost:x.gas})), H.limit).map(b => ({items:b, quiet:false}));
+    blocks.forEach((b, i) => b.items.forEach(x => { wait[x.id] = i + 1; }));
+  } else {
+    const commits = buildChain(base.map(x => ({...x, kind:"commit", cost:1})), H.limit).map(b => ({items:b, quiet:false}));
+    commits.forEach((b, i) => b.items.forEach(x => { wait[x.id] = i + 1; }));
+    const proofs = buildChain(base.map(x => ({...x, kind:"proof", cost:x.gas})), H.limit).map(b => ({items:b, quiet:true}));
+    blocks = commits.concat(proofs);
+  }
+  const res = { title:r.title, mode:r.mode, rows:[] };
+  active.forEach(p => {
+    const w = wait[p.id], s = score(p.fee, w);
+    p.total += s; p.waits[H.round] = w;
+    res.rows.push({ name:p.name, fee:p.fee, wait:w, score:s });
+    sendTo(p, {t:"result", title:r.title, mode:r.mode, wait:w, fee:p.fee, score:s, total:p.total});
+  });
+  H.results[H.round] = res;
+  drawChain(blocks, r.title);
+}
+
+function drawChain(blocks, title) {
+  $("hsTitle").textContent = title + " · the chain";
+  $("chain").innerHTML = ""; $("hsStats").innerHTML = "";
+  show("vHostResult");
+  $("nextBtn").textContent = H.round === 0 ? "Start round 2: latency-first" : "Show final results";
+  let i = 0;
+  const step = () => {
+    if (i >= blocks.length) return showRoundStats();
+    const b = blocks[i], used = b.items.reduce((s, x) => s + x.cost, 0);
+    const row = document.createElement("div"); row.className = "blk";
+    row.innerHTML = `<span class="bn">Block ${i + 1}${b.quiet ? " · quiet" : ""}</span><div class="bar">` +
+      b.items.map(x => `<div class="cell" style="flex:${x.cost};background:${color(x)}" title="${esc(x.name)}">${esc(x.name)}</div>`).join("") +
+      (used < H.limit ? `<div class="empty" style="flex:${H.limit - used}"></div>` : "") + `</div>`;
+    $("chain").appendChild(row); i++;
+    setTimeout(step, Math.max(90, Math.min(650, 12000 / blocks.length)));
+  };
+  step();
+}
+
+function showRoundStats() {
+  const rows = H.results[H.round].rows;
+  const avg = rows.reduce((s, r) => s + r.wait, 0) / rows.length;
+  const maxW = Math.max(...rows.map(r => r.wait));
+  const avgFee = rows.reduce((s, r) => s + r.fee, 0) / rows.length;
+  $("hsStats").innerHTML = [
+    ["Average wait", avg.toFixed(1) + " blocks"], ["Longest wait", maxW + " blocks"], ["Average fee paid", avgFee.toFixed(1)]
+  ].map(([k, v]) => `<div class="stat"><p class="k">${k}</p><p class="v">${v}</p></div>`).join("");
+}
+
+function showFinal() {
+  const ps = [...H.players.values()].filter(p => !p.gone).sort((a, b) => b.total - a.total);
+  const a = H.results.map(r => r ? r.rows.reduce((s, x) => s + x.wait, 0) / r.rows.length : 0);
+  $("hfStats").innerHTML = [
+    ["Average wait, regular", a[0].toFixed(1) + " blocks"], ["Average wait, latency-first", (a[1] || 0).toFixed(1) + " blocks"]
+  ].map(([k, v]) => `<div class="stat"><p class="k">${k}</p><p class="v">${v}</p></div>`).join("");
+  $("board").innerHTML = `<tr><th>#</th><th>Player</th><th class="n">Wait R1</th><th class="n">Wait R2</th><th class="n">Score</th></tr>` +
+    ps.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td class="n">${p.waits[0] ?? "–"}</td><td class="n">${p.waits[1] ?? "–"}</td><td class="n">${p.total}</td></tr>`).join("");
+  ps.forEach((p, i) => sendTo(p, {t:"final", rank:i + 1, of:ps.length, total:p.total}));
+  show("vHostFinal");
+}
+
+$("hostBtn").onclick = hostStart;
+$("startBtn").onclick = () => startRound(0);
+$("botBtn").onclick = addBots;
+$("botHelp").onclick = () => {
+  const open = $("botInfo").classList.toggle("hidden") === false;
+  $("botHelp").setAttribute("aria-expanded", open);
+};
+$("mineBtn").onclick = () => { H.botTimers.forEach(clearTimeout); mine(); };
+$("nextBtn").onclick = () => H.round === 0 ? startRound(1) : showFinal();
+$("againBtn").onclick = () => {
+  H.started = false; H.round = -1; H.results = [];
+  H.players.forEach((p, id) => { if (p.gone) H.players.delete(id); else { p.total = 0; p.waits = []; p.fee = null; sendTo(p, {t:"reset"}); } });
+  show("vHostLobby"); renderLobby();
+};
+
+// =================================================================
+// PLAYER
+// =================================================================
+const P = { client:null, id:"", name:"", code:"", broker:0, joined:false, timer:null };
+const PT = () => ROOT + P.code + "/";
+
+function playerOpen(code, broker) {
+  P.code = code.toUpperCase();
+  P.broker = Math.max(0, Math.min(BROKERS.length - 1, +broker || 0));
+  $("joinCode").textContent = P.code;
+  $("tagline").textContent = "Join the game on your phone.";
+  show("vJoin");
+}
+
+function playerJoin() {
+  const name = $("nameIn").value.trim();
+  $("joinErr").textContent = "";
+  if (!name) { $("joinErr").textContent = "Enter your name first."; return; }
+  P.name = name; P.joined = false;
+  $("joinBtn").disabled = true;
+  $("joinErr").textContent = "Connecting…";
+  const sendJoin = () => {
+    clearInterval(P.timer);
+    let tries = 0;
+    const once = () => {
+      if (P.joined) return clearInterval(P.timer);
+      if (++tries > 8) {
+        clearInterval(P.timer);
+        $("joinBtn").disabled = false;
+        $("joinErr").textContent = "No answer from the host. Ask the host to reload their page (Ctrl+Shift+R) and check it shows " + VERSION + " under the player list, then try again.";
+        return;
+      }
+      pub(P.client, PT() + "up", {t:"join", id:P.id, name:P.name});
+    };
+    once(); P.timer = setInterval(once, 2000);
+  };
+  if (P.client && P.client.connected) return sendJoin();
+  P.id = P.id || rid();
+  const will = { topic: ROOT + P.code + "/up", payload: JSON.stringify({t:"leave", id:P.id}), qos: 1 };
+  connectBroker(P.broker, { will }, client => {
+    P.client = client;
+    client.subscribe([PT() + "down/all", PT() + "down/" + P.id], { qos: 1 }, sendJoin);
+    client.on("message", (topic, buf) => { const d = parse(buf); if (d) playerData(d); });
+    client.on("reconnect", () => { if (P.joined) $("waitText").textContent = "Reconnecting…"; });
+    client.on("connect", () => { if (P.joined) pub(client, PT() + "up", {t:"join", id:P.id, name:P.name}); });
+  }, () => {
+    $("joinBtn").disabled = false;
+    $("joinErr").textContent = "Couldn't reach the game server. Check your internet connection, or switch between Wi-Fi and mobile data.";
+  }, false);
+}
+
+function playerData(d) {
+  if (!d || typeof d !== "object") return;
+  if (d.t === "error") { clearInterval(P.timer); $("joinBtn").disabled = false; $("joinErr").textContent = d.msg; show("vJoin"); }
+  if (d.t === "joined") { P.joined = true; clearInterval(P.timer); }
+  if (d.t === "joined" || d.t === "reset") { $("waitTitle").textContent = "You're in, " + P.name; $("waitText").textContent = "Waiting for the host to start…"; show("vWait"); }
+  if (d.t === "lobby") $("pLobby").innerHTML = d.names.map(n => `<span class="chip${n === P.name ? " me" : ""}">${esc(n)}</span>`).join("");
+  if (d.t === "round") {
+    $("bTitle").textContent = d.title; $("bGas").textContent = d.gas; $("bLimit").textContent = d.limit;
+    $("bMode").textContent = d.mode === "reg"
+      ? "Your whole transaction has to fit in a block."
+      : "This time you only send a 1-gas commitment now. Your proof runs later, when blocks are quiet.";
+    $("bidBtn").disabled = false; $("bidBtn").textContent = "Send bid";
+    show("vBid");
+  }
+  if (d.t === "result") {
+    $("rTitle").textContent = d.title;
+    $("rBlock").textContent = "Block " + d.wait;
+    $("rText").textContent = d.wait === 1
+      ? (d.mode === "lat" ? "Your commitment got in right away." : "You got in right away.")
+      : `You waited ${d.wait} blocks.`;
+    $("rScore").textContent = `Fee ${d.fee} · round score ${d.score} · total ${d.total}`;
+    show("vRes");
+  }
+  if (d.t === "final") {
+    $("pfRank").textContent = "#" + d.rank;
+    $("pfText").textContent = `Out of ${d.of} players, with ${d.total} points.`;
+    show("vPFinal");
+  }
+}
+
+$("feeIn").oninput = e => { $("feeOut").textContent = e.target.value; };
+$("bidBtn").onclick = () => {
+  if (!P.client) return;
+  pub(P.client, PT() + "up", {t:"bid", id:P.id, fee:+$("feeIn").value});
+  $("bidBtn").disabled = true; $("bidBtn").textContent = "Bid sent. Waiting…";
+};
+$("joinBtn").onclick = playerJoin;
+$("nameIn").onkeydown = e => { if (e.key === "Enter") playerJoin(); };
+$("codeBtn").onclick = () => {
+  const c = $("codeIn").value.trim();
+  if (!c) { $("startErr").textContent = "Enter the room code."; return; }
+  history.replaceState(null, "", "?join=" + encodeURIComponent(c.toUpperCase()));
+  playerOpen(c, 0);
+};
+
+// ---------------- Boot ----------------
+const qs = new URLSearchParams(location.search);
+const join = qs.get("join");
+if (typeof mqtt === "undefined") $("startErr").textContent = "Couldn't load the connection library. Check the internet connection.";
+if (join) playerOpen(join, qs.get("b")); else show("vStart");
+}
+</script>
+
+<script>
+// Background: a living blockchain network.
+//  - Computers (nodes) drift in three depth layers and link to their neighbours.
+//  - Transactions (grey), commitments (purple) and proofs (green) travel hop by hop, with light trails,
+//    toward miner hubs. Each hub's ring fills as transactions arrive.
+//  - A full hub seals a block: a shockwave spreads across the network (block propagation) and a
+//    3-D block flies down to join the chain scrolling along the bottom of the screen.
+(() => {
+  const cv = document.getElementById("net"), cx = cv.getContext("2d");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const KIND = [{ c: "#C9C7BF", w: .55 }, { c: "#9A93F0", w: .27 }, { c: "#3FC2A4", w: .18 }];
+  const ORANGE = "#E07A52", CAP = 12, SPEED = .085; // px per ms
+  let W, H, nodes, miners, packets, waves, flyers, chain, slide, last = 0, spawnAcc = 0, LINK;
+
+  // Pre-rendered glow sprites (much faster than shadowBlur)
+  const sprites = {};
+  function glow(color, r) {
+    const k = color + r; if (sprites[k]) return sprites[k];
+    const c = document.createElement("canvas"); c.width = c.height = r * 2;
+    const g = c.getContext("2d"), gr = g.createRadialGradient(r, r, 0, r, r, r);
+    gr.addColorStop(0, color); gr.addColorStop(.25, color + "99"); gr.addColorStop(1, color + "00");
+    g.fillStyle = gr; g.fillRect(0, 0, r * 2, r * 2);
+    return (sprites[k] = c);
+  }
+  const pick = () => { let r = Math.random(); for (const k of KIND) if ((r -= k.w) < 0) return k.c; return KIND[0].c; };
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  function setup() {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    LINK = Math.max(130, Math.min(190, Math.sqrt(W * H) / 6));
+    const n = Math.max(26, Math.min(85, Math.round(W * H / 13000)));
+    nodes = Array.from({ length: n }, () => {
+      const z = [.45, .7, 1][Math.floor(Math.random() * 3)];
+      return { x: Math.random() * W, y: Math.random() * (H - 90), z, vx: (Math.random() - .5) * .009 * z, vy: (Math.random() - .5) * .009 * z, glow: 0 };
+    });
+    // Miner hubs sit around the edges, away from the main content box
+    const spots = W < 600 ? [[.22, .66], [.78, .78]] : [[.08, .38], [.92, .3], [.5, .8]];
+    miners = spots.map(([fx, fy], i) => {
+      const nd = nodes[i]; nd.miner = true; nd.z = 1; nd.store = Math.floor(Math.random() * CAP); nd.pulse = 0;
+      nd.ax = W * fx; nd.ay = Math.min(H - 130, H * fy); nd.x = nd.ax; nd.y = nd.ay; nd.ph = Math.random() * 6; return nd;
+    });
+    packets = []; waves = []; flyers = [];
+    chain = Array.from({ length: Math.ceil(W / 46) + 2 }, (_, i) => ({ born: -1e9 })); slide = 0;
+  }
+
+  function spawn() {
+    const from = nodes[Math.floor(Math.random() * nodes.length)];
+    if (from.miner) return;
+    const goal = miners.reduce((a, b) => dist(from, a) < dist(from, b) ? a : b);
+    packets.push({ at: from, to: null, t: 0, goal, color: pick(), trail: [] });
+  }
+  function hop(p) {
+    const here = p.at, d0 = dist(here, p.goal);
+    if (d0 < LINK) return p.goal;
+    const opts = nodes.filter(n => n !== here && dist(here, n) < LINK * 1.15 && dist(n, p.goal) < d0 - 10);
+    if (!opts.length) return nodes.filter(n => n !== here).sort((a, b) => dist(a, p.goal) + dist(a, here) - dist(b, p.goal) - dist(b, here))[0];
+    return opts[Math.floor(Math.random() * Math.min(3, opts.length))];
+  }
+
+  function cube(x, y, s, alpha, fresh) {
+    // Isometric block: top, left and right faces
+    const h = s * .58;
+    cx.globalAlpha = alpha;
+    cx.fillStyle = fresh ? "#D9967A" : "#5A6A93"; // top
+    cx.beginPath(); cx.moveTo(x, y - 2 * h); cx.lineTo(x + s, y - h); cx.lineTo(x, y); cx.lineTo(x - s, y - h); cx.closePath(); cx.fill();
+    cx.fillStyle = fresh ? "#B97558" : "#3B4768"; // left
+    cx.beginPath(); cx.moveTo(x - s, y - h); cx.lineTo(x, y); cx.lineTo(x, y + s); cx.lineTo(x - s, y + s - h); cx.closePath(); cx.fill();
+    cx.fillStyle = fresh ? "#8E5640" : "#2C3654"; // right
+    cx.beginPath(); cx.moveTo(x + s, y - h); cx.lineTo(x, y); cx.lineTo(x, y + s); cx.lineTo(x + s, y + s - h); cx.closePath(); cx.fill();
+    cx.globalAlpha = 1;
+  }
+  function hexagon(x, y, r) {
+    cx.beginPath();
+    for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i + Math.PI / 6; cx[i ? "lineTo" : "moveTo"](x + r * Math.cos(a), y + r * Math.sin(a)); }
+    cx.closePath();
+  }
+
+  function frame(now) {
+    const dt = Math.min(48, now - (last || now)); last = now;
+    cx.clearRect(0, 0, W, H);
+
+    // Move nodes
+    for (const n of nodes) {
+      n.x += n.vx * dt; n.y += n.vy * dt;
+      if (n.miner) { n.ph += dt / 4000; n.x = n.ax + Math.cos(n.ph) * 26; n.y = n.ay + Math.sin(n.ph * 1.3) * 18; }
+      else { if (n.x < -30) n.x = W + 30; if (n.x > W + 30) n.x = -30; if (n.y < -30) n.y = H - 60; if (n.y > H - 60) n.y = -30; }
+      n.glow = Math.max(0, n.glow - dt / 1400);
+    }
+
+    // Links (brighter when both ends are in front)
+    cx.lineWidth = 1;
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j], d = dist(a, b);
+      if (d < LINK) {
+        const al = .2 * (1 - d / LINK) * Math.min(a.z, b.z) + .12 * Math.max(a.glow, b.glow) * (1 - d / LINK);
+        cx.strokeStyle = `rgba(160,175,215,${al})`;
+        cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke();
+      }
+    }
+
+    // Shockwaves from sealed blocks
+    for (const w of waves) {
+      w.r += dt * .16;
+      const fade = Math.max(0, 1 - w.r / w.max);
+      cx.strokeStyle = `rgba(224,122,82,${.16 * fade})`; cx.lineWidth = 1.2;
+      cx.beginPath(); cx.arc(w.x, w.y, w.r, 0, 7); cx.stroke();
+      cx.strokeStyle = `rgba(224,122,82,${.04 * fade})`; cx.lineWidth = 8;
+      cx.beginPath(); cx.arc(w.x, w.y, Math.max(0, w.r - 8), 0, 7); cx.stroke();
+      for (const n of nodes) if (Math.abs(dist(n, w) - w.r) < 14) n.glow = Math.max(n.glow, .35 * fade);
+    }
+    waves = waves.filter(w => w.r < w.max);
+
+    // Packets with trails, and the links they light up
+    if (!still) { spawnAcc += dt; while (spawnAcc > 420) { spawnAcc -= 420; if (packets.length < 18) spawn(); } }
+    for (const p of packets) {
+      if (!p.to) { p.to = hop(p); p.len = dist(p.at, p.to); p.t = 0; }
+      p.t += dt * SPEED / Math.max(1, p.len);
+      if (p.t >= 1) {
+        p.at = p.to; p.at.glow = Math.max(p.at.glow, .3); p.to = null;
+        if (p.at === p.goal) {
+          p.done = true; const m = p.goal; m.store++; m.pulse = 1;
+          if (m.store >= CAP) {
+            m.store = 0;
+            waves.push({ x: m.x, y: m.y, r: 0, max: Math.hypot(W, H) * .7 });
+            flyers.push({ x0: m.x, y0: m.y, t: 0 });
+          }
+        }
+        continue;
+      }
+      const x = p.at.x + (p.to.x - p.at.x) * p.t, y = p.at.y + (p.to.y - p.at.y) * p.t;
+      // lit edge
+      cx.strokeStyle = p.color + "26"; cx.lineWidth = 1;
+      cx.beginPath(); cx.moveTo(p.at.x, p.at.y); cx.lineTo(p.to.x, p.to.y); cx.stroke();
+      // trail
+      p.trail.push(x, y); if (p.trail.length > 16) p.trail.splice(0, 2);
+      for (let k = 2; k < p.trail.length; k += 2) {
+        cx.strokeStyle = p.color; cx.globalAlpha = k / p.trail.length * .35; cx.lineWidth = 1.8 * k / p.trail.length;
+        cx.beginPath(); cx.moveTo(p.trail[k - 2], p.trail[k - 1]); cx.lineTo(p.trail[k], p.trail[k + 1]); cx.stroke();
+      }
+      cx.globalAlpha = 1;
+      cx.globalAlpha = .55; cx.drawImage(glow(p.color, 10), x - 10, y - 10); cx.globalAlpha = 1;
+      cx.fillStyle = p.color; cx.beginPath(); cx.arc(x, y, 1.6, 0, 7); cx.fill();
+    }
+    packets = packets.filter(p => !p.done);
+
+    // Nodes
+    for (const n of nodes) {
+      if (n.miner) continue;
+      const r = 1.4 + 2.2 * n.z;
+      if (n.glow > .05) cx.drawImage(glow("#9FB4FF", 22), n.x - 22 * n.glow, n.y - 22 * n.glow, 44 * n.glow, 44 * n.glow);
+      cx.fillStyle = `rgba(190,202,235,${.25 + .55 * n.z * .8 + n.glow * .3})`;
+      cx.beginPath(); cx.arc(n.x, n.y, r, 0, 7); cx.fill();
+    }
+
+    // Miner hubs: hexagon with a ring that fills as transactions arrive
+    for (const m of miners) {
+      m.pulse = Math.max(0, m.pulse - dt / 900);
+      const R = 14 + m.pulse * 1;
+      cx.globalAlpha = .35; cx.drawImage(glow(ORANGE, 40), m.x - 40, m.y - 40); cx.globalAlpha = 1;
+      cx.fillStyle = "#1A2236"; hexagon(m.x, m.y, R); cx.fill();
+      cx.strokeStyle = "rgba(224,122,82,.7)"; cx.lineWidth = 1.5; hexagon(m.x, m.y, R); cx.stroke();
+      cx.strokeStyle = "rgba(224,122,82,.18)"; cx.lineWidth = 3;
+      cx.beginPath(); cx.arc(m.x, m.y, R + 8, 0, 7); cx.stroke();
+      cx.strokeStyle = "rgba(224,122,82,.6)"; cx.lineCap = "round";
+      cx.beginPath(); cx.arc(m.x, m.y, R + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * m.store / CAP); cx.stroke();
+      cx.lineCap = "butt";
+      cube(m.x, m.y - 2, 5, .7, false);
+    }
+
+    // The blockchain along the bottom
+    const gap = 46, baseY = H - 34;
+    slide = Math.max(0, slide - dt * .02);
+    const endX = W - 70;
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const k = chain.length - 1 - i, x = endX - k * gap + slide;
+      if (x < -40) break;
+      const fresh = now - chain[i].born < 4000;
+      const alpha = Math.max(.12, Math.min(1, x / (W * .6))) * (fresh ? .75 : .55);
+      if (k > 0 || slide > 0) {
+        cx.strokeStyle = `rgba(140,155,200,${alpha * .6})`; cx.lineWidth = 2;
+        cx.beginPath(); cx.moveTo(x + 11, baseY + 4); cx.lineTo(x + gap - 11, baseY + 4); cx.stroke();
+      }
+      cube(x, baseY, 11, alpha, fresh);
+    }
+    if (chain.length > 80) chain.splice(0, chain.length - 80);
+
+    // Sealed blocks flying to the end of the chain
+    for (const f of flyers) {
+      f.t += dt / 3200;
+      const e = f.t < .5 ? 2 * f.t * f.t : 1 - Math.pow(-2 * f.t + 2, 2) / 2;
+      const tx = endX + gap, ty = baseY;
+      const x = f.x0 + (tx - f.x0) * e, y = f.y0 + (ty - f.y0) * e - Math.sin(Math.PI * e) * 30;
+      cx.globalAlpha = .3; cx.drawImage(glow(ORANGE, 22), x - 22, y - 22); cx.globalAlpha = 1;
+      cube(x, y, 9, .8, true);
+      if (f.t >= 1) { f.done = true; chain.push({ born: now }); slide = gap; }
+    }
+    flyers = flyers.filter(f => !f.done);
+
+    if (!still) requestAnimationFrame(frame);
+  }
+
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { setup(); if (still) frame(performance.now()); }, 150); });
+  setup(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

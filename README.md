@@ -1,6 +1,6 @@
 # Fill the Block
 
-**▶ Play it here: https://mohammad-othman-del.github.io/Latency-First-DEMO/**
+**▶ Play it here: https://mohammad-othman-del.github.io/Latency-First-Smart-Contract-DEMO/**
 
 An interactive classroom demo built by **Mohammad & Munir** to close our presentation of the paper
 **[*Latency-First Smart Contract: Overclock the Blockchain for a While*](https://eprint.iacr.org/2023/951.pdf)**
